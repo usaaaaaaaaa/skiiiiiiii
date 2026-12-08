@@ -1,0 +1,12 @@
+{
+  "name": "slopemate-high1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "하이원 친구 위치 공유 웹앱",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

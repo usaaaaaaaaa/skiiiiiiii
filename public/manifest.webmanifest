@@ -1,0 +1,13 @@
+{
+  "name": "슬로프메이트 · 하이원 친구 지도",
+  "short_name": "슬로프메이트",
+  "description": "하이원에서 친구와 위치를 나누는 스키 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eaf2f8",
+  "theme_color": "#173a36",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

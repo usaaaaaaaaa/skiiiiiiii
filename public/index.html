@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173a5a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="하이원에서 친구와 위치와 상태를 실시간으로 나누는 스키 메이트 앱">
+  <title>슬로프메이트 — 하이원에서 만나요</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{--pine:#173a36;--pine2:#28554d;--ink:#182b28;--muted:#77847e;--paper:#fff;--snow:#f5f7f4;--line:#e4e9e4;--ice:#eaf2f4;--mint:#dcece1;--gold:#e7c990;--coral:#d88770;--shadow:0 18px 48px rgba(20,45,40,.08)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--snow);color:var(--ink);font-family:Inter,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    a{color:inherit}
+    .shell{width:min(1220px,calc(100% - 48px));margin:0 auto}
+    .topbar{height:74px;background:rgba(255,255,255,.9);border-bottom:1px solid #e8ece8;position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
+    .topbar-inner{height:100%;display:flex;justify-content:space-between;align-items:center}
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:18px;font-weight:900;letter-spacing:-.7px}
+    .brand-mark{width:36px;height:36px;border-radius:12px;background:var(--pine);color:white;display:grid;place-items:center}
+    .brand-mark svg{width:23px}
+    .nav{display:flex;align-items:center;gap:26px}
+    .nav a{font-size:11px;text-decoration:none;color:#60736b;font-weight:800}
+    .nav a:hover{color:var(--pine)}
+    .top-right{display:flex;align-items:center;gap:10px}
+    .server-pill{border-radius:99px;padding:7px 10px;font-size:9px;background:#f1f4f0;color:#6e7e75;font-weight:850;display:flex;gap:6px;align-items:center}
+    .server-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#c7a567}
+    .server-pill.online{background:#edf5ed;color:#3d7154}
+    .server-pill.online:before{background:#6ea877}
+    .btn{border:0;border-radius:11px;padding:11px 14px;font-size:11px;font-weight:900;transition:transform .18s,background .18s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-dark{background:var(--pine);color:#fff}
+    .btn-dark:hover{background:#24554b}
+    .btn-light{background:#fff;border:1px solid #dfe7e1;color:#31564a}
+    .btn-gold{background:#e8cf9e;color:#342f24}
+    .hero{position:relative;min-height:410px;margin:23px 0 18px;border-radius:25px;overflow:hidden;isolation:isolate;color:white;display:flex;align-items:center;background:#173634}
+    .hero:before{content:"";position:absolute;inset:0;z-index:-2;background-image:url("https://images.unsplash.com/photo-1786121845327-4cbfb762aae9?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=82&w=2400");background-size:cover;background-position:center 44%;transform:scale(1.01)}
+    .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,34,34,.85) 0%,rgba(15,43,43,.62) 47%,rgba(17,39,38,.1) 100%),linear-gradient(0deg,rgba(13,31,30,.23),transparent 48%);pointer-events:none}
+    .snow-overlay{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,#fff 0 1px,transparent 1.7px),radial-gradient(circle,#fff 0 1px,transparent 1.8px);background-size:87px 93px,143px 133px;background-position:12px 30px,65px 9px}
+    .hero-content{position:relative;z-index:2;padding:44px 48px;max-width:620px}
+    .eyebrow{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:1.8px;font-size:9px;font-weight:900;color:#d8e6dc}
+    .eyebrow i{width:7px;height:7px;border-radius:50%;background:#ebd39f;display:inline-block}
+    .hero h1{font-size:43px;line-height:1.15;letter-spacing:-2.1px;margin:17px 0 12px;text-shadow:0 2px 20px #0a272966}
+    .hero p{font-size:12px;line-height:1.85;max-width:430px;color:#e1eae4;margin:0 0 22px}
+    .hero-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .hero .btn-light{background:rgba(255,255,255,.12);color:white;border-color:rgba(255,255,255,.35);backdrop-filter:blur(8px)}
+    .hero-label{position:absolute;right:24px;bottom:18px;z-index:2;color:#f4f6f1cc;font-size:8px;text-align:right}
+    .hero-label a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .info-row{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:10px;margin:0 0 33px}
+    .info-card{background:#fff;border:1px solid var(--line);border-radius:14px;min-height:86px;padding:14px 16px}
+    .info-card .label{font-size:9px;color:#7a8981;font-weight:850;display:block}
+    .info-card strong{display:block;font-size:19px;letter-spacing:-.7px;margin:7px 0 2px}
+    .info-card small{font-size:9px;color:#8e9993}
+    .weather-card{background:#edf3f1}
+    .section{padding:14px 0 28px;scroll-margin-top:90px}
+    .section-top{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+    .kicker{font-size:9px;color:#809087;letter-spacing:1.4px;font-weight:900;margin-bottom:6px}
+    .section-top h2{font-size:21px;letter-spacing:-.8px;margin:0 0 5px}
+    .section-top p{font-size:10px;color:var(--muted);margin:0;line-height:1.6}
+    .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);gap:14px;align-items:start}
+    .panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 26px rgba(20,45,40,.035)}
+    .map-panel{padding:17px}
+    .panel-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .panel-title h3{font-size:13px;margin:0 0 4px}
+    .panel-title p{font-size:9px;color:#839089;margin:0;line-height:1.5}
+    .status-chip{white-space:nowrap;border-radius:99px;padding:6px 9px;background:#edf4ee;color:#53715f;font-size:8px;font-weight:900}
+    #map{height:350px;margin-top:13px;border-radius:13px;overflow:hidden;background:#e7efea;z-index:0}
+    .map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:24px;background:linear-gradient(145deg,#edf4f0,#e4edf0);color:#708178;font-size:10px;line-height:1.8}
+    .map-fallback strong{display:block;font-size:13px;color:#35564a;margin-bottom:4px}
+    .map-under{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:9px;font-size:9px;color:#88958e}
+    .map-under a{color:#426f57;font-weight:850;text-decoration:none}
+    .leaflet-container{font-family:inherit}
+    .leaflet-popup-content-wrapper,.leaflet-tooltip{border-radius:10px}
+    .crew-marker{width:36px;height:36px;display:grid;place-items:center;border:2px solid white;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#315a4d;box-shadow:0 4px 14px #173a3655}
+    .crew-marker span{transform:rotate(45deg);font-size:16px}
+    .resort-dot{width:14px;height:14px;border:3px solid white;background:#d18b63;border-radius:50%;box-shadow:0 1px 8px #263b3266}
+    .crew-panel{padding:17px}
+    .crew-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+    .crew-heading h3{font-size:13px;margin:0}
+    .member-count{font-size:9px;color:#587063;background:#f0f5f0;border-radius:99px;padding:6px 8px;font-weight:900}
+    .connection-note{border-radius:10px;padding:9px 10px;background:#f5f6ef;color:#717965;font-size:9px;line-height:1.6;margin-bottom:9px}
+    .empty-state{padding:18px 13px;border:1px dashed #d5e0d7;border-radius:13px;text-align:center;background:#fbfcfa}
+    .empty-state .empty-icon{font-size:26px;margin-bottom:7px}
+    .empty-state h4{font-size:12px;margin:0 0 5px}
+    .empty-state p{font-size:9px;color:#808e85;line-height:1.65;margin:0}
+    .empty-state form{margin-top:11px}
+    .field{width:100%;border:1px solid #dfe7e0;background:white;border-radius:9px;padding:10px 11px;font-size:10px;outline-color:#9fbea8}
+    .create-row{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:7px}
+    .join-divider{display:flex;align-items:center;gap:8px;color:#a0aaa3;font-size:8px;margin:11px 0}
+    .join-divider:before,.join-divider:after{content:"";height:1px;background:#e9eeea;flex:1}
+    .form-error{min-height:15px;color:#a15346;font-size:9px;margin-top:5px;text-align:left}
+    .active-group{display:none}
+    .active-group.visible{display:block}
+    .group-head{border-radius:12px;background:linear-gradient(120deg,#eff5ef,#edf3f2);padding:12px;margin-bottom:11px}
+    .group-head-top{display:flex;justify-content:space-between;align-items:start;gap:8px}
+    .group-head strong{font-size:11px}
+    .group-head small{display:block;font-size:8px;color:#7e8d84;margin-top:4px}
+    .invite-code{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:8px 9px;margin-top:9px;border-radius:9px;background:white;border:1px dashed #c7d6c9}
+    .invite-code b{font-size:17px;letter-spacing:3px;color:#294c40}
+    .invite-code button{border:0;border-radius:7px;background:#edf4ed;color:#456b52;padding:7px 8px;font-size:8px;font-weight:900}
+    .group-actions{display:flex;justify-content:space-between;gap:6px;margin-top:8px}
+    .tiny-action{border:0;background:none;color:#70847a;font-size:8px;font-weight:850;text-decoration:underline;text-underline-offset:2px;padding:2px}
+    .live-members{display:grid;gap:7px;max-height:195px;overflow:auto}
+    .member-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 1px;border-bottom:1px solid #f0f2ef}
+    .member-avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:10px;background:#edf3ef;font-size:14px}
+    .member-main strong{display:block;font-size:10px}
+    .member-main small{display:block;color:#89948d;font-size:8px;margin-top:3px}
+    .member-status{border-radius:99px;background:#f3f6f2;padding:6px 7px;font-size:8px;color:#5e7066;font-weight:800;white-space:nowrap}
+    .empty-friends{padding:14px 10px;border-radius:11px;background:#fafbf9;border:1px dashed #e0e8e1;text-align:center;color:#7f8d83;font-size:9px;line-height:1.6}
+    .my-status{padding-top:11px;margin-top:8px;border-top:1px solid #edf0ed}
+    .my-status label{display:block;font-size:9px;font-weight:900;color:#5d7066;margin-bottom:6px}
+    .my-status select{width:100%;border:1px solid #e1e8e2;border-radius:9px;padding:9px 10px;background:#fff;color:#415a4d;font-size:9px}
+    .location-box{margin-top:11px;border:1px solid #e4eae5;border-radius:12px;padding:11px}
+    .location-box h4{font-size:10px;margin:0 0 4px}
+    .location-box p{font-size:8px;line-height:1.6;color:#7e8c83;margin:0 0 9px}
+    .location-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:9px;padding:9px 10px;background:#eef3ef;color:#466451;font-size:9px;font-weight:900}
+    .location-toggle.on{background:#315c4d;color:white}
+    .toggle-dot{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+    .privacy-line{font-size:8px!important;margin:7px 0 0!important;color:#89958e!important}
+    .conditions-link{margin-top:11px;padding:10px 11px;border-radius:11px;background:#f4f7f4;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .conditions-link strong{font-size:9px}
+    .conditions-link small{display:block;font-size:8px;color:#87938b;margin-top:3px}
+    .conditions-link a{font-size:8px;font-weight:900;color:#416a55;text-decoration:none;white-space:nowrap}
+    .official-note{font-size:8px;line-height:1.65;color:#8b9690;margin:10px 1px 0}
+    .official-note a{color:#496f58;text-underline-offset:2px}
+    .footer-note{display:flex;gap:9px;padding:12px 14px;border-radius:12px;background:#edf3f0;color:#748279;font-size:8px;line-height:1.7;margin:4px 0 22px}
+    .footer-note b{color:#476353}
+    footer{padding:15px 0 28px;border-top:1px solid #e4e9e4;font-size:8px;color:#939e97;line-height:1.7}
+    footer a{color:#65786e}
+    .toast{position:fixed;z-index:50;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:calc(100% - 32px);padding:11px 15px;border-radius:10px;background:#193d36;color:white;font-size:10px;line-height:1.5;box-shadow:var(--shadow);transition:.2s;text-align:center}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    dialog{border:0;padding:0;border-radius:17px;width:min(400px,calc(100% - 30px));box-shadow:0 25px 80px #0e242255;color:var(--ink)}
+    dialog::backdrop{background:#0d2726a6;backdrop-filter:blur(3px)}
+    .modal{padding:22px}
+    .modal h3{font-size:17px;margin:0 0 7px}
+    .modal p{font-size:10px;color:#718078;line-height:1.75}
+    .modal label{display:flex;align-items:flex-start;gap:8px;font-size:9px;color:#566960;line-height:1.65;margin:13px 0}
+    .modal input[type=checkbox]{margin-top:2px;accent-color:#315a4d}
+    .modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:15px}
+    .mobile-nav{display:none}
+    @media(max-width:900px){.shell{width:min(100% - 32px,760px)}.nav{gap:15px}.grid{grid-template-columns:1fr}.crew-panel{display:grid;grid-template-columns:1fr 1fr;gap:0 13px}.crew-heading,.connection-note,.empty-state,.active-group{grid-column:1}.crew-heading{grid-row:1}.connection-note{grid-row:2}.empty-state,.active-group{grid-row:3}.conditions-link{grid-column:2;grid-row:1;margin-top:0}.slope-card{grid-column:2;grid-row:2/span 2}.hero{min-height:365px}.hero-content{max-width:540px}}
+    @media(max-width:620px){.shell{width:calc(100% - 26px)}.topbar{height:61px}.brand{font-size:16px}.brand-mark{width:33px;height:33px}.nav{display:none}.server-pill{font-size:8px;padding:6px 8px}.top-right .btn{font-size:9px;padding:9px 10px}.hero{min-height:420px;margin:13px 0 13px;border-radius:19px;align-items:flex-start}.hero:before{background-position:57% center}.hero:after{background:linear-gradient(90deg,rgba(10,34,34,.82),rgba(15,43,43,.35)),linear-gradient(0deg,rgba(13,31,30,.36),transparent 60%)}.hero-content{padding:32px 22px}.hero h1{font-size:34px}.hero p{font-size:10px;max-width:315px}.hero-label{right:12px;bottom:11px;font-size:7px}.info-row{grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:22px}.info-card{min-height:77px;padding:11px 12px}.info-card strong{font-size:17px}.section{padding:10px 0 20px;scroll-margin-top:74px}.section-top{align-items:flex-start;flex-direction:column}.section-top h2{font-size:19px}.grid{gap:9px}.map-panel,.crew-panel{padding:13px}.crew-panel{display:block}.conditions-link{margin-top:11px}.mobile-nav{display:flex;position:fixed;z-index:25;bottom:0;left:0;right:0;background:rgba(10,32,55,.96);backdrop-filter:blur(12px);border-top:1px solid rgba(220,237,250,.18);justify-content:space-around;padding:7px 5px calc(7px + env(safe-area-inset-bottom))}.mobile-nav a{text-align:center;text-decoration:none;font-size:8px;color:#d9eafb;font-weight:850;min-width:55px}.mobile-nav b{display:block;font-size:15px;margin-bottom:3px}.toast{bottom:75px}footer{padding-bottom:84px}.course-map-head{padding:16px 15px 12px}.course-map-wrap{margin:0 9px}.course-map-legend{top:9px;right:9px;padding:7px 8px;font-size:7px}.course-detail{left:10px;bottom:10px;width:min(285px,calc(100% - 20px));padding:12px}.course-detail h3{font-size:18px}.detail-stats{gap:6px;margin-top:9px}.detail-stat{padding:8px}.family-tabs{gap:6px;padding:0 14px}.family-tab{min-width:88px;padding:9px 10px}.slope-list{padding:0 14px 14px;gap:7px}.course-chip{min-width:88px;padding:8px 10px}}
+    @media(max-width:370px){.server-pill{display:none}.hero h1{font-size:30px}.family-tab{min-width:78px}.course-detail{width:calc(100% - 20px)}}
+    :root{--pine:#183e63;--pine2:#2c638f;--ink:#142f49;--muted:#6d8295;--paper:#f2f7fc;--snow:#e7f0f7;--line:#cfdeea;--ice:#daeaf5;--mint:#d9e9f1;--gold:#e6c989;--coral:#df806f;--shadow:0 18px 48px rgba(15,43,71,.13)}
+    body{background-color:#e7f0f7;background-image:radial-gradient(ellipse at 12% 5%,rgba(181,214,237,.55),transparent 35%),radial-gradient(ellipse at 88% 45%,rgba(199,221,239,.34),transparent 36%),linear-gradient(180deg,#e8f1f8 0%,#f0f5f9 48%,#e2edf5 100%)}
+    .topbar{background:rgba(11,34,58,.95);border-color:rgba(220,237,250,.13);color:#f3f8fd}
+    .topbar .brand-mark{background:linear-gradient(145deg,#5597c5,#1c4f7c)}
+    .topbar .nav a{color:#c6d9e9}.topbar .nav a:hover{color:#fff}
+    .topbar .server-pill{background:rgba(222,238,249,.12);color:#c8ddef}.topbar .server-pill.online{background:rgba(127,198,180,.16);color:#b5eadb}
+    .topbar .btn-dark{background:#e4f1fb;color:#173b5e}.topbar .btn-dark:hover{background:#fff}
+    .info-card,.panel{background:rgba(246,250,253,.91);border-color:rgba(174,197,216,.68);box-shadow:0 10px 30px rgba(25,56,84,.07)}
+    .info-card{background:linear-gradient(145deg,rgba(250,253,255,.96),rgba(229,240,248,.94))}
+    .weather-card{background:linear-gradient(145deg,#dcebf5,#eaf3f9)!important}
+    .btn-light{background:#edf5fb;border-color:#d3e1ec;color:#284e70}
+    .panel-title p,.section-top p,.official-note{color:#6e8294}
+    .empty-state{background:#edf5fa;border-color:#cbdce8}
+    .connection-note{background:#e7f0f7;color:#56718a}
+    .field{background:#fafdff;border-color:#cadbe8}
+    .group-head{background:linear-gradient(120deg,#dfeef8,#e8f1f7)}
+    .mobile-nav{background:rgba(11,34,58,.95);border-color:rgba(220,237,250,.15)}
+    footer{border-color:#cbdbe7;color:#627a8e}footer a{color:#315b7c}
+    .course-explorer{padding:0;overflow:hidden;border-radius:23px;background:linear-gradient(145deg,#edf5fb,#f9fcff)}
+    .course-map-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 23px 16px}
+    .course-map-head .map-eyebrow{display:block;color:#64839c;font-size:8px;letter-spacing:1.7px;font-weight:950;margin-bottom:6px}
+    .course-map-head h3{font-size:18px;letter-spacing:-.65px;color:#173c5e;margin:0 0 5px}
+    .course-map-head p{font-size:10px;color:#6e8598;margin:0}
+    .map-guide-badge{flex:none;border-radius:99px;padding:8px 11px;background:#dbeaf5;color:#315e82;font-size:8px;font-weight:900}
+    .course-map-stage{position:relative;margin:0 16px}
+    .course-map-wrap{position:relative;overflow:hidden;aspect-ratio:1.88;margin:0;border:1px solid #c4d8e8;border-radius:20px;background:#c9e0ef;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 14px 30px rgba(26,67,101,.11)}
+    #routeMap{display:block;width:100%;height:100%}
+    .map-contour{fill:none;stroke:#87aac2;stroke-width:1.2;opacity:.32}
+    .map-zone-name{fill:#315b7c;font-size:19px;font-weight:950;letter-spacing:1px;paint-order:stroke;stroke:#f6fbff;stroke-width:5px;stroke-linejoin:round}
+    .map-zone-sub{fill:#65829a;font-size:9px;font-weight:800;letter-spacing:1.4px}
+    .map-lift{fill:none;stroke:#5e819b;stroke-width:2;stroke-dasharray:5 7;opacity:.48}
+    .map-place rect{fill:rgba(17,48,75,.9);stroke:rgba(255,255,255,.82);stroke-width:1.5}
+    .map-place text{fill:#f4f9fd;font-size:11px;font-weight:850;letter-spacing:.2px}
+    .course-track-under{fill:none;stroke:#f8fcff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+    .course-track{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.83;transition:stroke-width .2s,opacity .2s,filter .2s}
+    .course-track.selected{stroke:#ef6557!important;stroke-width:7;opacity:1;filter:drop-shadow(0 2px 4px rgba(105,37,32,.38))}
+    .course-track-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:stroke;cursor:pointer}
+    .course-track-hit:focus{outline:none;stroke:rgba(255,255,255,.26)}
+    .course-map-legend{position:absolute;top:15px;right:15px;z-index:2;display:flex;gap:9px;align-items:center;padding:9px 11px;border:1px solid rgba(255,255,255,.72);border-radius:12px;background:rgba(245,250,254,.83);backdrop-filter:blur(10px);color:#405f7b;font-size:8px;font-weight:850}
+    .legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:#31a792}.legend-dot.mid{background:#4f91c8}.legend-dot.upper-mid{background:#d4a54f}.legend-dot.advanced{background:#e28a67}.legend-dot.expert{background:#bb6b91}
+    .course-detail{position:absolute;left:18px;bottom:18px;z-index:3;width:min(322px,calc(100% - 36px));padding:15px 16px 13px;border:1px solid rgba(255,255,255,.75);border-radius:16px;background:linear-gradient(145deg,rgba(26,83,132,.96),rgba(16,54,92,.96));box-shadow:0 13px 34px rgba(10,37,66,.27);color:#f7fbff;backdrop-filter:blur(12px);transition:opacity .2s,transform .2s,visibility .2s}
+    .course-detail.closed{opacity:0;visibility:hidden;transform:translateY(8px);pointer-events:none}
+    .course-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .course-detail-code{font-size:8px;letter-spacing:1.4px;color:#c8e3f5;font-weight:950}
+    .course-detail h3{font-size:20px;letter-spacing:-.4px;margin:3px 0 0;color:#fff}
+    .course-detail-close{border:0;background:transparent;color:#d7e8f5;font-size:26px;line-height:1;padding:0 2px}
+    .detail-level{display:inline-flex;margin-top:8px;padding:5px 8px;border-radius:99px;background:rgba(228,242,251,.16);color:#e4f1fa;font-size:8px;font-weight:900}
+    .detail-stats{display:grid;grid-template-columns:.75fr 1.25fr;gap:7px;margin-top:11px}
+    .detail-stat{padding:9px 10px;border-radius:10px;background:rgba(244,250,255,.12)}
+    .detail-stat small{display:block;color:#cae0f0;font-size:8px;margin-bottom:4px}
+    .detail-stat strong{font-size:14px;color:#fff}
+    .detail-extra-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+    .detail-extra-stats[hidden]{display:none}
+    .detail-extra-stat{padding:7px;border-radius:9px;background:rgba(244,250,255,.1)}
+    .detail-extra-stat small{display:block;color:#cae0f0;font-size:7px;margin-bottom:4px}
+    .detail-extra-stat strong{font-size:10px;color:#fff}
+    .course-detail-hint{font-size:8px;color:#c5dced;margin:9px 1px 0;line-height:1.5}
+    .course-controls{padding:16px 17px 2px}
+    .course-controls-label{margin:0 0 9px 2px;color:#58768f;font-size:8px;font-weight:900;letter-spacing:.7px}
+    .family-tabs{display:flex;gap:7px;overflow-x:auto;padding:0 1px 10px;scrollbar-width:thin;scrollbar-color:#b4cadb transparent}
+    .family-tab{flex:1;min-width:110px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #d2e1ec;border-radius:12px;background:#f7fbfe;color:#345a79;text-align:left;transition:.18s}
+    .family-tab:hover{border-color:#91b4cf;transform:translateY(-1px)}
+    .family-tab.active{border-color:#285c88;background:linear-gradient(145deg,#286493,#174b78);color:#fff;box-shadow:0 7px 16px rgba(29,77,117,.19)}
+    .family-tab strong{font-size:10px;white-space:nowrap}.family-tab small{font-size:8px;opacity:.72;white-space:nowrap}
+    .slope-list{display:flex;flex-wrap:wrap;gap:7px;padding:0 1px 16px}
+    .course-chip{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #d6e3ed;border-radius:11px;background:#f9fcfe;color:#385d7c;text-align:left;transition:.18s}
+    .course-chip:hover{border-color:#86aac5;transform:translateY(-1px)}
+    .course-chip.active{border-color:#ef806e;background:#fff3ef;color:#9a4f43;box-shadow:0 5px 13px rgba(142,71,59,.1)}
+    .course-chip strong{font-size:9px}.course-chip span{font-size:8px;color:#6c859a;white-space:nowrap}.course-chip.active span{color:#a5685c}
+    .course-note{margin:0 18px 16px;color:#71889b;font-size:8px;line-height:1.65}
+    .course-note a{color:#315f83;font-weight:900;text-underline-offset:2px}
+    .course-map-wrap{background:#d7e9f3}
+    .course-map-head{background:linear-gradient(110deg,#e4f0f7,#f4f9fc)}
+    .trail-terrain{fill:#edf7fc;stroke:#c2d9e8;stroke-width:2}
+    .trail-ridge{fill:none;stroke:#fff;stroke-width:10;opacity:.65;stroke-linecap:round}
+    .trail-contour{fill:none;stroke:#9dbed2;stroke-width:1.2;opacity:.38}
+    .terrain-shadow{fill:#c8dce9;opacity:.36}
+    .trail-run{fill:none;stroke:#77a9c8;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+    .trail-run{stroke:#78a9c7;opacity:.52}
+    .trail-run.selected{stroke:#ed554c!important;stroke-width:8;opacity:1;filter:drop-shadow(0 2px 5px rgba(122,39,37,.45));marker-end:url(#routeArrow)}
+    .trail-halo{fill:none;stroke:#fff;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+    .trail-hit{fill:none;stroke:transparent;stroke-width:26;pointer-events:stroke;cursor:pointer}
+    .trail-hit:focus{outline:none;stroke:rgba(255,255,255,.58)}
+    .map-label rect{fill:#143c5e;stroke:#f7fbff;stroke-width:2}
+    .map-label text{fill:#fff;font-size:13px;font-weight:850;text-anchor:middle}
+    .map-label.light rect{fill:#f9fcfe;stroke:#bdd2e1}
+    .map-label.light text{fill:#234966}
+    .map-lift-line{fill:none;stroke:#6d95b0;stroke-width:2;stroke-dasharray:5 7;opacity:.55}
+    .map-cabin{fill:#b96c43;stroke:#fff;stroke-width:3}
+    .map-cabin-roof{fill:#174c74;stroke:#fff;stroke-width:2}
+    .map-tree{fill:#5d8b8a;opacity:.35}
+    .legend-dot{background:#ed554c}.legend-dot.trail-muted{background:#78a9c7}
+    .course-detail-share{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;padding:10px;border:1px solid rgba(227,241,250,.32);border-radius:10px;background:#f0f7fc;color:#174a73;font-size:9px;font-weight:950;transition:.18s}
+    .course-detail-share:hover{background:#fff;transform:translateY(-1px)}
+    .course-detail-share.shared{background:#ffe8e2;border-color:#ffd0c7;color:#9b483e}
+    .map-pan-note{display:none}
+    .shared-course-card{display:none;margin:0 0 10px;padding:12px;border:1px solid #c8dce9;border-radius:13px;background:linear-gradient(135deg,#eaf4fb,#f5f9fc)}
+    .shared-course-card.visible{display:block}
+    .shared-course-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+    .shared-course-eyebrow{display:block;color:#66839a;font-size:8px;font-weight:950;letter-spacing:.8px;margin-bottom:5px}
+    .shared-course-card h4{margin:0;color:#173d60;font-size:14px}
+    .shared-course-meta{margin:5px 0 0;color:#607b90;font-size:8px;line-height:1.5}
+    .shared-course-votes{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .shared-course-votes span{color:#6b8497;font-size:8px}
+    .course-vote-btn{border:0;border-radius:9px;padding:8px 10px;background:#214f76;color:#fff;font-size:8px;font-weight:950}
+    .course-vote-btn.voted{background:#d7eee5;color:#27634e}
+    .mobile-app-note{margin:0 0 14px;padding:10px 12px;border-radius:11px;background:#e5f0f7;color:#466984;font-size:9px;line-height:1.6}
+    .mobile-app-note strong{color:#244d6d}
+    .slope-card{padding:0;overflow:hidden}
+    .slope-card-head{padding:19px 20px 14px;background:linear-gradient(115deg,#e2eef6,#f5f9fc);border-bottom:1px solid #d5e3ed}
+    .slope-card-head h3{margin:0 0 5px;color:#173d60;font-size:16px;letter-spacing:-.4px}
+    .slope-card-head p{margin:0;color:#6d8295;font-size:9px;line-height:1.6}
+    .slope-selector{padding:14px 16px 2px}
+    .slope-selector-label{margin:0 0 8px;color:#6d8295;font-size:8px;font-weight:900;letter-spacing:.7px}
+    .slope-family-tabs{display:flex;gap:7px;overflow-x:auto;padding:0 0 10px;scrollbar-width:thin}
+    .slope-family-tab{flex:0 0 auto;border:1px solid #ccdeeb;border-radius:10px;padding:9px 12px;background:#f8fbfd;color:#3d617d;font-size:9px;font-weight:900}
+    .slope-family-tab.active{background:#1c527c;color:#fff;border-color:#1c527c}
+    .slope-number-list{display:flex;flex-wrap:wrap;gap:7px;padding:0 0 14px}
+    .slope-number{min-width:55px;border:1px solid #d3e1eb;border-radius:9px;padding:8px 10px;background:#fff;color:#355a78;font-size:9px;font-weight:900}
+    .slope-number.active{border-color:#d77c6d;background:#fff0ec;color:#9b5146}
+    .slope-detail-card{margin:0 16px 16px;border:1px solid #1b4569;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 12px 26px rgba(20,57,85,.11)}
+    .slope-detail-card[hidden]{display:none}
+    .slope-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:13px 15px;background:linear-gradient(120deg,#2e76ad,#165180);color:#fff}
+    .slope-detail-code{font-size:7px;letter-spacing:1.2px;color:#d3eafa;font-weight:950}
+    .slope-detail-head h4{margin:3px 0 0;font-size:16px}
+    .slope-detail-close{border:0;background:transparent;color:#e7f3fc;font-size:24px;line-height:1;padding:0 2px}
+    .slope-table-scroll{overflow-x:auto}
+    .slope-data-table{width:100%;min-width:390px;border-collapse:collapse;text-align:center}
+    .slope-data-table th{width:33.33%;padding:8px 5px;background:#164773;color:#fff;font-size:8px;font-weight:850}
+    .slope-data-table td{padding:10px 5px;border:1px solid #e3ebf1;background:#fff;color:#264760;font-size:10px;font-weight:800}
+    .slope-detail-note{margin:0;padding:9px 12px;background:#f2f7fa;color:#73899a;font-size:8px;line-height:1.5}
+    .location-box{background:linear-gradient(150deg,#f6fbfe,#eaf3f8);border-color:#cbdce9}
+    .location-box h4{color:#1e4b70;font-size:11px}
+    .location-toggle{background:#174b74;color:#fff;padding:11px 12px;font-size:10px}
+    .location-toggle.on{background:#2a705c}
+    .map-panel{background:linear-gradient(155deg,#f7fbfe,#e6f0f6)}
+    .map-under{color:#667f93}
+    .mobile-nav{background:rgba(11,34,58,.97)}
+    @media(max-width:620px){.slope-card-head{padding:16px 14px 12px}.slope-selector{padding:12px 12px 0}.slope-detail-card{margin:0 12px 12px}.slope-data-table{min-width:360px}.location-box{padding:13px}.mobile-app-note{font-size:9px}}
+    @media(max-width:620px){.course-explorer{border-radius:18px}.course-map-stage{margin:0 9px}.course-map-wrap{margin:0;aspect-ratio:auto;height:390px;border-radius:15px;overflow:auto;scrollbar-width:thin;scrollbar-color:#a9c7da transparent;touch-action:pan-x pan-y}#routeMap{width:720px;max-width:none;height:390px}.map-pan-note{display:block;margin:6px 3px 0;color:#71899b;font-size:8px}.course-map-legend{top:8px;right:8px;padding:7px 8px;font-size:7px;gap:6px}.course-detail{position:relative;left:auto;bottom:auto;width:auto;margin:9px 0 0;padding:12px;transform:none}.course-detail.closed{display:none}.course-detail h3{font-size:18px}.detail-stats{gap:6px;margin-top:9px}.detail-stat{padding:8px}.course-controls{padding:13px 12px 0}.family-tabs{gap:6px}.family-tab{flex:0 0 auto;min-width:94px;padding:9px 10px}.slope-list{gap:6px;padding-bottom:13px}.course-chip{min-width:88px;padding:8px 10px}.course-note{margin:0 13px 14px}.course-map-head{padding:16px 14px 12px}.course-map-head h3{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#" aria-label="슬로프메이트 홈">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 19.5 9 7l3.1 5.8L15 8.5l6.5 11H2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m6.4 12.2 2.2 1.1 2.2-1.2m2.6 1.2 2 1 2.2-1" stroke="#e8cf9e" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+        슬로프메이트
+      </a>
+      <nav class="nav"><a href="#today">오늘의 하이원</a><a href="#friends">친구 지도</a><a href="#slopes">슬로프</a></nav>
+      <div class="top-right"><span class="server-pill" id="serverPill">서버 연결 확인 중</span><button class="btn btn-dark" id="topCreate">모임 만들기</button></div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="snow-overlay"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><i></i> JEONGSEON · GANGWON</div>
+        <h1>하이원의 하루,<br>우리답게 타기.</h1>
+        <p>밸리와 마운틴, 산 위의 허브를 오가며 즐기는 하이원.<br>친구를 초대하고 서로의 상태와 위치를 나눠요.</p>
+        <div class="hero-actions"><button class="btn btn-gold" id="heroCreate">친구와 모임 만들기　↗</button><a class="btn btn-light" href="#slopes">오늘 탈 코스 찾기</a></div>
+      </div>
+      <div class="hero-label">겨울 스키 리프트 사진 · <a href="https://unsplash.com/photos/chairlift-over-snowy-mountain-slope-cYP3xuX3hW4" target="_blank" rel="noopener">Mauro Leon / Unsplash</a></div>
+    </section>
+
+    <section id="today" aria-label="하이원 오늘 정보">
+      <div class="info-row">
+        <article class="info-card weather-card"><span class="label">하이원 주변 기온</span><strong id="tempNow">--°</strong><small id="weatherNow">날씨 불러오는 중</small></article>
+        <article class="info-card"><span class="label">오늘 예상 신적설</span><strong id="snowNow">-- cm</strong><small>주변 기상 예보 기준</small></article>
+        <article class="info-card"><span class="label">바람</span><strong id="windNow">-- km/h</strong><small id="feelsNow">체감 --°</small></article>
+        <article class="info-card"><span class="label">슬로프 운영</span><strong style="font-size:13px;margin-top:11px">공식 현황 확인</strong><small><a href="https://www.high1.com/ski/slopeView.do?key=748&amp;mode=p" target="_blank" rel="noopener">하이원 안내 ↗</a></small></article>
+      </div>
+    </section>
+
+    <section class="section" id="friends">
+      <div class="section-top">
+        <div><div class="kicker">YOUR CREW ON THE MOUNTAIN</div><h2>친구 위치를 한눈에</h2><p>같은 초대 코드로 연결하고, 필요한 동안에만 서로의 위치를 나눠요.</p></div>
+      </div>
+      <p class="mobile-app-note"><strong>휴대폰끼리 연결:</strong> 두 사람 모두 GitHub Pages의 같은 주소를 열고, 같은 모임 코드로 참여하면 돼요. 위치는 본인이 켠 동안에만 공유돼요.</p>
+      <div class="grid">
+        <article class="panel map-panel">
+          <div class="panel-title"><div><h3>실시간 친구 지도</h3><p>위치 공유를 켠 모임 친구만 표시돼요.</p></div><span class="status-chip" id="mapLive">모임 연결 전</span></div>
+          <div id="map"><div class="map-fallback"><div><strong>하이원 친구 지도</strong>모임에 참여하고 위치 공유를 켜면 친구 위치가 나타나요.</div></div></div>
+          <div class="map-under"><span>하이원 리조트 중심 · 위치 표시는 모임 참여자에게만 공유</span><a href="https://high1.com/common/fullmap.html" target="_blank" rel="noopener">하이원 안내 ↗</a></div>
+        </article>
+
+        <article class="panel crew-panel">
+          <div class="crew-heading"><h3>내 스키 모임</h3><span class="member-count" id="memberCount">친구 0명</span></div>
+          <div class="connection-note" id="connectionNote">모임을 만들고 코드를 공유하면 다른 휴대폰에서도 실시간으로 연결돼요.</div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📍</div>
+            <h4>먼저 닉네임을 정해요</h4>
+            <p>실명이나 전화번호 없이 참여할 수 있어요.<br>친구는 초대 코드로 들어온 뒤에만 보여요.</p>
+            <input class="field" id="nickname" maxlength="16" placeholder="닉네임 (최대 16자)" autocomplete="nickname">
+            <div class="create-row"><button class="btn btn-dark" id="createGroup">새 모임 코드 만들기</button><button class="btn btn-light" id="joinFromEmpty">코드로 참여</button></div>
+            <form id="joinForm"><input class="field" id="joinCode" maxlength="8" placeholder="친구의 8자리 초대 코드" autocomplete="off" aria-label="친구의 초대 코드"><div class="form-error" id="formError"></div></form>
+          </div>
+
+          <div class="active-group" id="activeGroup">
+            <div class="group-head">
+              <div class="group-head-top"><div><strong id="groupName">오늘의 모임</strong><small id="groupExpiry">코드는 오늘 동안 사용할 수 있어요.</small></div><span class="status-chip">비공개 모임</span></div>
+              <div class="invite-code"><b id="inviteCode">--------</b><button id="copyInvite">초대 링크 복사</button></div>
+              <div class="group-actions"><button class="tiny-action" id="copyCodeOnly">코드만 복사</button><button class="tiny-action" id="leaveGroup">모임 나가기</button></div>
+            </div>
+            <div class="live-members" id="liveMembers"></div>
+            <div class="empty-friends" id="emptyFriends" hidden>아직 친구가 없어요.<br>위 초대 링크나 코드를 친구에게 보내보세요.</div>
+            <div class="my-status">
+              <label for="myStatus">내 상태 이모지</label>
+              <select id="myStatus">
+                <option>🎿 같이 타요</option><option>☕ 쉬는 중</option><option>🚠 리프트 타는 중</option><option>🍜 밥 먹는 중</option><option>🧤 장비 정리 중</option><option>🏁 먼저 내려왔어요</option><option>🏠 오늘은 끝</option>
+              </select>
+            </div>
+            <div class="location-box">
+              <h4>내 위치 공유</h4>
+              <p>모임 친구에게만 보여요. 내가 직접 켜야 시작되고, 끄거나 연결이 끊기면 위치가 지워져요. 최대 2시간 후 자동 종료돼요.</p>
+              <button class="location-toggle" id="locationToggle" aria-pressed="false"><span id="locationToggleText">위치 공유 시작</span><i class="toggle-dot"></i></button>
+              <p class="privacy-line" id="locationLine">위치는 공유하지 않는 상태예요.</p>
+            </div>
+          </div>
+
+          <div class="conditions-link"><div><strong>하이원 코스와 현장 안내</strong><small>밸리·마운틴 베이스와 산 위 허브</small></div><a href="https://www.high1.com/ski/slopeView.do?key=748&amp;mode=p" target="_blank" rel="noopener">슬로프 확인 ↗</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="slopes">
+  <div class="section-top"><div><div class="kicker">HIGH1 SLOPE GUIDE</div><h2>슬로프 안내</h2><p>산과 코스 번호를 누르면 하이원 공개 제원 표가 열려요.</p></div><span class="member-count">19개 코스</span></div>
+  <article class="panel slope-card">
+    <div class="slope-card-head"><h3>하이원 슬로프 제원</h3><p>제우스 · 빅토리아 · 헤라 · 아폴로 · 아테나</p></div>
+    <div class="slope-selector"><p class="slope-selector-label">슬로프 구역</p><div class="slope-family-tabs" id="familyTabs"></div><p class="slope-selector-label">코스 번호</p><div class="slope-number-list" id="slopeList"></div></div>
+    <article class="slope-detail-card" id="slopeDetail" hidden aria-live="polite">
+      <div class="slope-detail-head"><div><span class="slope-detail-code" id="detailFamilyCode">HIGH1 · SLOPE DATA</span><h4 id="detailName">코스를 선택해 주세요</h4></div><button class="slope-detail-close" id="detailClose" type="button" aria-label="상세 표 닫기">×</button></div>
+      <div class="slope-table-scroll"><table class="slope-data-table" aria-label="슬로프 상세 제원"><tbody>
+        <tr><th>난이도</th><th>표고차(m)</th><th>슬로프 길이(m)</th></tr><tr><td id="detailDifficulty"></td><td id="detailDrop"></td><td id="detailLength"></td></tr>
+        <tr><th>평균폭(m)</th><th>평균경사(°)</th><th>최대경사(°)</th></tr><tr><td id="detailWidth"></td><td id="detailGrade"></td><td id="detailMaxGrade"></td></tr>
+      </tbody></table></div>
+      <p class="slope-detail-note">수치는 하이원 공개 제원 기준이에요. 실시간 개방 현황은 <a href="https://www.high1.com/ski/slopeView.do?key=748&amp;mode=p" target="_blank" rel="noopener">하이원 공식 안내</a>에서 확인해 주세요.</p>
+    </article>
+  </article>
+</section>
+
+    <div class="footer-note"><span>❄️</span><span><b>산에서는 화면보다 주변을 먼저 살펴요.</b> 친구와 만날 장소는 밸리 베이스, 밸리 허브, 마운틴 허브처럼 현장 안내판에 적힌 이름으로 정해 보세요.</span></div>
+  </main>
+  <footer><div class="shell">날씨는 하이원 주변 Open-Meteo 예보이며 현장 적설량을 뜻하지 않습니다. 지도 © OpenStreetMap contributors. 배경 사진: Mauro Leon / Unsplash.</div></footer>
+  <nav class="mobile-nav"><a href="#today"><b>☁️</b>오늘</a><a href="#friends"><b>🧑‍🤝‍🧑</b>친구</a><a href="#slopes"><b>⛷️</b>슬로프</a></nav>
+
+  <dialog id="locationDialog">
+    <div class="modal">
+      <h3>친구와 위치를 공유할까요?</h3>
+      <p>위치 공유를 켜면 현재 모임 구성원이 지도에서 내 위치를 볼 수 있어요. 이 모임에 초대된 사람만 볼 수 있고, 최대 2시간 후 자동 종료돼요. 언제든 앱에서 끌 수 있습니다.</p>
+      <label><input type="checkbox" id="locationConsent"> 내가 직접 공유를 켰고, 모임 친구에게만 위치가 표시되는 것을 이해했어요.</label>
+      <div class="modal-actions"><button class="btn btn-light" data-close>취소</button><button class="btn btn-dark" id="confirmLocation" disabled>동의하고 위치 켜기</button></div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
+

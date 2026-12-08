@@ -1,0 +1,33 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "groups": {
+      "$code": {
+        "info": {
+          ".read": "auth != null && root.child('groups').child($code).child('members').child(auth.uid).exists()",
+          ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && data.child('ownerId').val() === auth.uid && !newData.exists() && !root.child('groups').child($code).child('members').hasChildren()))",
+          ".validate": "newData.hasChildren(['ownerId', 'createdAt', 'expiresAt']) && newData.child('ownerId').isString() && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 28800000"
+        },
+        "members": {
+          ".read": "auth != null && root.child('groups').child($code).child('info').child('expiresAt').val() > now && data.child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('groups').child($code).child('info').child('expiresAt').val() > now)",
+            ".validate": "newData.hasChildren(['nickname', 'status', 'joinedAt', 'statusAt'])",
+            "nickname": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "status": { ".validate": "newData.isString() && (newData.val() === '🎿 같이 타요' || newData.val() === '☕ 쉬는 중' || newData.val() === '🚠 리프트 타는 중' || newData.val() === '🍜 밥 먹는 중' || newData.val() === '🧤 장비 정리 중' || newData.val() === '🏁 먼저 내려왔어요' || newData.val() === '🏠 오늘은 끝')" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "statusAt": { ".validate": "newData.isNumber()" }
+          }
+        },
+        "locations": {
+          "$uid": {
+            ".read": "auth != null && root.child('groups').child($code).child('info').child('expiresAt').val() > now && root.child('groups').child($code).child('members').child(auth.uid).exists() && (!data.exists() || data.child('shareUntil').val() > now)",
+            ".write": "auth != null && auth.uid === $uid && root.child('groups').child($code).child('members').child(auth.uid).exists() && (!newData.exists() || root.child('groups').child($code).child('info').child('expiresAt').val() > now)",
+            ".validate": "newData.hasChildren(['lat', 'lon', 'accuracy', 'updatedAt', 'shareUntil']) && newData.child('lat').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lon').isNumber() && newData.child('lon').val() >= -180 && newData.child('lon').val() <= 180 && newData.child('accuracy').isNumber() && newData.child('accuracy').val() >= 0 && newData.child('accuracy').val() <= 5000 && newData.child('updatedAt').isNumber() && newData.child('shareUntil').isNumber() && newData.child('shareUntil').val() > now && newData.child('shareUntil').val() <= now + 7200000"
+          }
+        }
+      }
+    }
+  }
+}
